@@ -10,13 +10,13 @@ The **Satellite Telemetry API** serves as the backend for a Satellite Telemetry 
 
 ### Key Features
 
+- **OpenAPI 3.0 & Interactive Swagger UI**: Self-hosted OpenAPI `3.0.3` specification (`GET /openapi.json`) and interactive browser explorer served at both `GET /` and `GET /api-docs`.
 - **RESTful CRUD Endpoints**: Create, list, fetch by ID, and delete satellite telemetry entries.
 - **Filtering & Pagination**: Filter telemetry records by `satelliteId` and `status`, with configurable `page` and `limit` pagination metadata.
 - **Strict Input Validation**: Enforces valid ISO 8601 timestamps, positive finite numbers for `altitude` and `velocity`, and non-empty string identifiers/statuses.
 - **In-Memory Runtime Storage**: Fast in-memory `Map`-backed repository behind a clean interface, keeping data persistent throughout server runtime while remaining straightforward to swap for a persistent database (e.g., SQLite or PostgreSQL).
 - **Modular TypeScript Architecture**: Separated into routes, controllers, services, repositories, validators, and centralized error-handling middleware.
 - **Automated Testing**: Comprehensive unit and HTTP integration tests covering endpoints, filtering, pagination, and edge cases.
-- **OpenAPI 3.0 & Interactive Swagger UI**: Self-hosted OpenAPI `3.0.3` specification (`GET /openapi.json`) and interactive browser explorer served at both `GET /` and `GET /api-docs`.
 - **Docker Ready**: Multi-stage `Dockerfile` and `docker-compose.yml` for reproducible containerized deployment.
 
 ---
