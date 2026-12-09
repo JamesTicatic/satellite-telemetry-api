@@ -336,3 +336,41 @@ curl.exe -i http://localhost:3000/telemetry/<ID>
 # 5. Delete an entry by ID
 curl.exe -i -X DELETE http://localhost:3000/telemetry/<ID>
 ```
+
+---
+
+## Postman Collection (`Local` vs. `Production`)
+
+A ready-to-run Postman v2.1 collection and environment files are included in [`postman/`](./postman):
+
+- [`postman/Satellite-Telemetry-API.postman_collection.json`](./postman/Satellite-Telemetry-API.postman_collection.json) — End-to-end CRUD workflow (auto-captures `{{telemetryId}}` from `POST /telemetry` for `GET /:id` and `DELETE /:id`) plus negative validation contract checks (`400` / `404`).
+- [`postman/Local.postman_environment.json`](./postman/Local.postman_environment.json) — Sets `{{baseUrl}}` to `http://localhost:3000`.
+- [`postman/Production.postman_environment.json`](./postman/Production.postman_environment.json) — Sets `{{baseUrl}}` to your deployed production API URL.
+
+### Switching Between Local and Production
+
+1. **Via Postman Environment Dropdown (Recommended)**:
+   - In Postman, click **Import** and select all three JSON files in `postman/`.
+   - Use the **Environment** dropdown in the top-right corner of Postman to toggle between **`Satellite Telemetry - Local`** and **`Satellite Telemetry - Production`** (update `baseUrl` in the Production environment to your hosted API URL).
+2. **Via Single Collection Variable (No Environment Import Required)**:
+   - Open the imported **Satellite Telemetry API** collection → **Variables** tab.
+   - Change `activeEnv` between `local` and `prod` (uses `localBaseUrl` vs. `prodBaseUrl` automatically).
+
+### Running via Newman CLI (Optional)
+
+```bash
+# Run against Local
+npx newman run postman/Satellite-Telemetry-API.postman_collection.json \
+  -e postman/Local.postman_environment.json
+
+# Run against Production
+npx newman run postman/Satellite-Telemetry-API.postman_collection.json \
+  -e postman/Production.postman_environment.json
+```
+
+---
+
+## Companion Frontend Dashboard
+
+- **Live Frontend Demo:** [https://satellite-telemetry-frontend.vercel.app/](https://satellite-telemetry-frontend.vercel.app/)
+
