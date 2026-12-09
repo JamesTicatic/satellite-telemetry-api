@@ -72,43 +72,40 @@ export const openApiSpec = {
             name: 'satelliteId',
             in: 'query',
             required: false,
-            description: 'Filter by exact satellite identifier',
+            description: 'Filter by exact satellite identifier (e.g., ISS-ZARYA)',
             schema: {
               type: 'string',
-              example: 'ISS-ZARYA',
             },
           },
           {
             name: 'status',
             in: 'query',
             required: false,
-            description: 'Filter by health status (case-insensitive, e.g., healthy, warning, critical)',
+            description:
+              'Filter by health status (case-insensitive, e.g., healthy, warning, critical)',
             schema: {
               type: 'string',
-              example: 'healthy',
             },
           },
           {
             name: 'page',
             in: 'query',
             required: false,
-            description: '1-based page number',
+            description: '1-based page number (defaults to 1 when omitted)',
             schema: {
               type: 'integer',
               minimum: 1,
-              default: 1,
             },
           },
           {
             name: 'limit',
             in: 'query',
             required: false,
-            description: 'Maximum records returned per page (1–100)',
+            description: 'Maximum records returned per page, 1–100 (defaults to 20 when omitted)',
             schema: {
               type: 'integer',
               minimum: 1,
               maximum: 100,
-              default: 20,
             },
           },
         ],
