@@ -244,13 +244,15 @@ describe('Satellite Telemetry REST API', () => {
       expect(response.body.paths).toHaveProperty('/telemetry/{id}');
     });
 
-    it('serves interactive Swagger UI HTML at GET /api-docs', async () => {
-      const response = await request(app).get('/api-docs');
+    it('serves interactive Swagger UI HTML at both GET / and GET /api-docs', async () => {
+      for (const path of ['/', '/api-docs']) {
+        const response = await request(app).get(path);
 
-      expect(response.status).toBe(200);
-      expect(response.headers['content-type']).toMatch(/text\/html/);
-      expect(response.text).toContain('SwaggerUIBundle');
-      expect(response.text).toContain('/openapi.json');
+        expect(response.status).toBe(200);
+        expect(response.headers['content-type']).toMatch(/text\/html/);
+        expect(response.text).toContain('SwaggerUIBundle');
+        expect(response.text).toContain('/openapi.json');
+      }
     });
   });
 

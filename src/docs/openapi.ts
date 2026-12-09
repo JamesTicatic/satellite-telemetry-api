@@ -17,6 +17,10 @@ export const openApiSpec = {
       description: 'Current API Host (Local or Production)',
     },
     {
+      url: 'https://satellite-telemetry-api.vercel.app',
+      description: 'Production Server (Vercel)',
+    },
+    {
       url: 'http://localhost:3000',
       description: 'Local Development Server',
     },
