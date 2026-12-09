@@ -213,34 +213,61 @@ All error responses follow a consistent JSON structure:
 
 ---
 
+## Approach & Assumptions
+
+### Architectural Approach
+
+- **Layered Separation of Concerns**: Request routing (`src/routes`), HTTP translation (`src/controllers`), business logic (`src/services`), data persistence (`src/repositories`), schema validation (`src/validators`), and centralized error formatting (`src/middleware`) are decoupled into dedicated modules.
+- **Testable App Factory**: `createApp()` accepts an injected `TelemetryRepository`, allowing automated integration tests to spin up isolated Express instances without port collisions or shared global state.
+- **Swappable In-Memory Persistence**: `InMemoryTelemetryRepository` uses a `Map<string, TelemetryEntry>` for `O(1)` lookup and deletion by ID while preserving insertion order throughout server runtime. It returns defensive copies to prevent external mutation and implements `TelemetryRepository` so replacing it with SQLite or PostgreSQL requires no controller or service changes.
+
+### Key Assumptions
+
+- **Timestamps**: `timestamp` must be a full ISO 8601 datetime with an explicit timezone (`Z` or `±HH:MM`) and a real calendar date (e.g., impossible dates like `2026-02-30T10:00:00Z` are rejected rather than rolled over).
+- **Physical Quantities**: `altitude` (e.g., km) and `velocity` (e.g., km/s) must be strictly positive, finite numbers (`> 0`).
+- **Filtering Semantics**: `satelliteId` matches exact trimmed identifiers, whereas `status` filtering is case-insensitive (`?status=CRITICAL` matches `"critical"`) and accepts any non-empty health status string (e.g., `"healthy"`, `"warning"`, `"critical"`).
+- **Paginated Collection Envelope**: `GET /telemetry` returns `{ data, pagination }` with defaults `page=1` and `limit=20` (maximum `100`) so clients receive total counts and page navigation metadata alongside results.
+- **Idempotent Deletion Semantics**: `DELETE /telemetry/:id` returns `204 No Content` when an entry is removed and `404 Not Found` if the ID does not exist.
+
+---
+
 ## Getting Started
 
 ### Prerequisites
 
-- Node.js 20+ and npm
+- Node.js (v14.18+ or Node 20 LTS recommended) and npm
 - (Optional) Docker & Docker Compose
 
-### Local Development
+### Quick Start (Local)
 
 ```bash
-# Install dependencies
-npm install
+# Install dependencies, compile TypeScript, and start the server on http://localhost:3000
+npm install && npm start
+```
 
+Additional development scripts:
+
+```bash
 # Run in development mode with live reload
 npm run dev
 
-# Type-check and build for production
-npm run build
+# Type-check without emitting files
+npm run typecheck
 
-# Start production server
-npm start
+# Compile TypeScript to dist/
+npm run build
 ```
 
-### Running Tests
+### Testing the Application
+
+The test suite uses **Jest** and **Supertest** to verify both unit-level validation/service behavior (`tests/telemetry.unit.test.ts`) and end-to-end HTTP endpoints (`tests/telemetry.api.test.ts`):
 
 ```bash
-# Run all unit and API tests
+# Run all unit and API integration tests
 npm test
+
+# Run tests with coverage report
+npm run test:coverage
 ```
 
 ### Docker Deployment
@@ -252,4 +279,60 @@ docker compose up --build
 # Or build and run directly with Docker
 docker build -t satellite-telemetry-api .
 docker run -p 3000:3000 satellite-telemetry-api
+```
+
+---
+
+## Querying `localhost` Directly
+
+Once the server is running (`npm start` or `docker compose up`), you can exercise every endpoint directly against `http://localhost:3000`.
+
+### macOS / Linux / Git Bash (`curl`)
+
+```bash
+# 1. Verify service health
+curl -i http://localhost:3000/health
+
+# 2. Add a telemetry entry (copy the returned "id" for steps 4 and 5)
+curl -i -X POST http://localhost:3000/telemetry \
+  -H "Content-Type: application/json" \
+  -d '{
+    "satelliteId": "SAT-001",
+    "timestamp": "2026-01-15T10:30:00Z",
+    "altitude": 540.5,
+    "velocity": 7.66,
+    "status": "healthy"
+  }'
+
+# 3. Query all telemetry, or filter by satelliteId, status, and pagination
+curl "http://localhost:3000/telemetry"
+curl "http://localhost:3000/telemetry?satelliteId=SAT-001&status=healthy&page=1&limit=10"
+
+# 4. Retrieve a single entry by ID (replace <ID> with the UUID from step 2)
+curl -i http://localhost:3000/telemetry/<ID>
+
+# 5. Delete an entry by ID
+curl -i -X DELETE http://localhost:3000/telemetry/<ID>
+```
+
+### Windows Terminal / PowerShell (`curl.exe`)
+
+*(In PowerShell, use `curl.exe` rather than the `curl` alias, and pipe JSON via `-d "@-"` to avoid quote stripping.)*
+
+```powershell
+# 1. Verify service health
+curl.exe -i http://localhost:3000/health
+
+# 2. Add a telemetry entry (copy the returned "id" for steps 4 and 5)
+'{"satelliteId":"SAT-001","timestamp":"2026-01-15T10:30:00Z","altitude":540.5,"velocity":7.66,"status":"healthy"}' | curl.exe -i -X POST http://localhost:3000/telemetry -H "Content-Type: application/json" -d "@-"
+
+# 3. Query all telemetry, or filter by satelliteId, status, and pagination
+curl.exe "http://localhost:3000/telemetry"
+curl.exe "http://localhost:3000/telemetry?satelliteId=SAT-001&status=healthy&page=1&limit=10"
+
+# 4. Retrieve a single entry by ID (replace <ID> with the UUID from step 2)
+curl.exe -i http://localhost:3000/telemetry/<ID>
+
+# 5. Delete an entry by ID
+curl.exe -i -X DELETE http://localhost:3000/telemetry/<ID>
 ```
