@@ -1,0 +1,384 @@
+{
+  "info": {
+    "_postman_id": "b6f4e4d2-8a7c-4f2d-9c5e-1a2b3c4d5e6f",
+    "name": "Satellite Telemetry API",
+    "description": "End-to-end REST API collection for the Space Ground Software Satellite Telemetry service.\n\n### Switching Local vs. Production\n- **Option A (Environment Dropdown — Recommended)**: Import `Local.postman_environment.json` and `Production.postman_environment.json`, then switch between **Satellite Telemetry - Local** and **Satellite Telemetry - Production** in Postman's top-right environment selector.\n- **Option B (Single Collection Variable)**: Open this collection's **Variables** tab and set `activeEnv` to `local` or `prod` (update `prodBaseUrl` to your hosted backend URL).",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "event": [
+    {
+      "listen": "prerequest",
+      "script": {
+        "type": "text/javascript",
+        "exec": [
+          "// If an active Postman Environment defines baseUrl, prefer it.",
+          "// Otherwise resolve baseUrl automatically from collection variable activeEnv ('local' | 'prod').",
+          "if (!pm.environment.has('baseUrl')) {",
+          "  const activeEnv = (pm.collectionVariables.get('activeEnv') || 'local').toLowerCase();",
+          "  const resolvedUrl = activeEnv === 'prod'",
+          "    ? pm.collectionVariables.get('prodBaseUrl')",
+          "    : pm.collectionVariables.get('localBaseUrl');",
+          "  if (resolvedUrl) {",
+          "    pm.collectionVariables.set('baseUrl', resolvedUrl);",
+          "  }",
+          "}"
+        ]
+      }
+    }
+  ],
+  "variable": [
+    {
+      "key": "activeEnv",
+      "value": "local",
+      "type": "string"
+    },
+    {
+      "key": "localBaseUrl",
+      "value": "http://localhost:3000",
+      "type": "string"
+    },
+    {
+      "key": "prodBaseUrl",
+      "value": "https://your-production-api-url.example.com",
+      "type": "string"
+    },
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:3000",
+      "type": "string"
+    },
+    {
+      "key": "telemetryId",
+      "value": "",
+      "type": "string"
+    }
+  ],
+  "item": [
+    {
+      "name": "1. Core Telemetry Workflow",
+      "item": [
+        {
+          "name": "Health Check",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 200', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test('Service reports status ok', function () {",
+                  "  const json = pm.response.json();",
+                  "  pm.expect(json.status).to.eql('ok');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/health",
+              "host": ["{{baseUrl}}"],
+              "path": ["health"]
+            },
+            "description": "Checks service readiness at `/health`."
+          }
+        },
+        {
+          "name": "Create Telemetry Entry",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 201 Created', function () {",
+                  "  pm.response.to.have.status(201);",
+                  "});",
+                  "const json = pm.response.json();",
+                  "pm.test('Returns generated telemetry ID', function () {",
+                  "  pm.expect(json.id).to.be.a('string').and.not.empty;",
+                  "  pm.collectionVariables.set('telemetryId', json.id);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"satelliteId\": \"ISS-ZARYA\",\n  \"timestamp\": \"2026-01-15T10:30:00Z\",\n  \"altitude\": 418.4,\n  \"velocity\": 7.66,\n  \"status\": \"healthy\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/telemetry",
+              "host": ["{{baseUrl}}"],
+              "path": ["telemetry"]
+            },
+            "description": "Ingests a valid satellite telemetry packet and stores the returned `id` in `{{telemetryId}}` for subsequent requests."
+          }
+        },
+        {
+          "name": "List All Telemetry (Paginated)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 200', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test('Includes data array and pagination metadata', function () {",
+                  "  const json = pm.response.json();",
+                  "  pm.expect(json.data).to.be.an('array');",
+                  "  pm.expect(json.pagination).to.be.an('object');",
+                  "  pm.expect(json.pagination.page).to.eql(1);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/telemetry?page=1&limit=20",
+              "host": ["{{baseUrl}}"],
+              "path": ["telemetry"],
+              "query": [
+                {
+                  "key": "page",
+                  "value": "1"
+                },
+                {
+                  "key": "limit",
+                  "value": "20"
+                }
+              ]
+            },
+            "description": "Retrieves paginated telemetry entries."
+          }
+        },
+        {
+          "name": "Filter Telemetry by Satellite & Status",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 200', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test('All returned records match filters', function () {",
+                  "  const json = pm.response.json();",
+                  "  json.data.forEach(function (item) {",
+                  "    pm.expect(item.satelliteId).to.eql('ISS-ZARYA');",
+                  "    pm.expect(item.status.toLowerCase()).to.eql('healthy');",
+                  "  });",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/telemetry?satelliteId=ISS-ZARYA&status=healthy&page=1&limit=10",
+              "host": ["{{baseUrl}}"],
+              "path": ["telemetry"],
+              "query": [
+                {
+                  "key": "satelliteId",
+                  "value": "ISS-ZARYA"
+                },
+                {
+                  "key": "status",
+                  "value": "healthy"
+                },
+                {
+                  "key": "page",
+                  "value": "1"
+                },
+                {
+                  "key": "limit",
+                  "value": "10"
+                }
+              ]
+            },
+            "description": "Filters telemetry entries by `satelliteId` and case-insensitive `status`."
+          }
+        },
+        {
+          "name": "Get Telemetry by ID",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 200', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test('Matches requested telemetryId', function () {",
+                  "  const json = pm.response.json();",
+                  "  pm.expect(json.id).to.eql(pm.collectionVariables.get('telemetryId'));",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/telemetry/{{telemetryId}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["telemetry", "{{telemetryId}}"]
+            },
+            "description": "Fetches the single telemetry record created in step 2."
+          }
+        },
+        {
+          "name": "Delete Telemetry by ID",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 204 No Content', function () {",
+                  "  pm.response.to.have.status(204);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/telemetry/{{telemetryId}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["telemetry", "{{telemetryId}}"]
+            },
+            "description": "Deletes the telemetry record created in step 2."
+          }
+        }
+      ]
+    },
+    {
+      "name": "2. Validation & Error Contract Checks",
+      "item": [
+        {
+          "name": "Reject Invalid ISO 8601 Timestamp (400)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 400 Bad Request', function () {",
+                  "  pm.response.to.have.status(400);",
+                  "});",
+                  "pm.test('Returns structured Validation Error', function () {",
+                  "  const json = pm.response.json();",
+                  "  pm.expect(json.error).to.eql('Validation Error');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"satelliteId\": \"SAT-001\",\n  \"timestamp\": \"2026-02-30T10:30:00Z\",\n  \"altitude\": 540.5,\n  \"velocity\": 7.66,\n  \"status\": \"healthy\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/telemetry",
+              "host": ["{{baseUrl}}"],
+              "path": ["telemetry"]
+            }
+          }
+        },
+        {
+          "name": "Reject Non-Positive Altitude & Velocity (400)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 400 Bad Request', function () {",
+                  "  pm.response.to.have.status(400);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"satelliteId\": \"SAT-001\",\n  \"timestamp\": \"2026-01-15T10:30:00Z\",\n  \"altitude\": -15,\n  \"velocity\": 0,\n  \"status\": \"critical\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/telemetry",
+              "host": ["{{baseUrl}}"],
+              "path": ["telemetry"]
+            }
+          }
+        },
+        {
+          "name": "Get Non-Existent Telemetry ID (404)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 404 Not Found', function () {",
+                  "  pm.response.to.have.status(404);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/telemetry/00000000-0000-0000-0000-000000000000",
+              "host": ["{{baseUrl}}"],
+              "path": ["telemetry", "00000000-0000-0000-0000-000000000000"]
+            }
+          }
+        }
+      ]
+    }
+  ]
+}
