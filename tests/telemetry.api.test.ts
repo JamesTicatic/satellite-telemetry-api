@@ -231,6 +231,29 @@ describe('Satellite Telemetry REST API', () => {
     });
   });
 
+  describe('OpenAPI & Swagger UI documentation', () => {
+    it('serves a valid OpenAPI 3.0.3 JSON specification at GET /openapi.json', async () => {
+      const response = await request(app).get('/openapi.json');
+
+      expect(response.status).toBe(200);
+      expect(response.headers['content-type']).toMatch(/application\/json/);
+      expect(response.body.openapi).toBe('3.0.3');
+      expect(response.body.info.title).toBe('Satellite Telemetry API');
+      expect(response.body.paths).toHaveProperty('/health');
+      expect(response.body.paths).toHaveProperty('/telemetry');
+      expect(response.body.paths).toHaveProperty('/telemetry/{id}');
+    });
+
+    it('serves interactive Swagger UI HTML at GET /api-docs', async () => {
+      const response = await request(app).get('/api-docs');
+
+      expect(response.status).toBe(200);
+      expect(response.headers['content-type']).toMatch(/text\/html/);
+      expect(response.text).toContain('SwaggerUIBundle');
+      expect(response.text).toContain('/openapi.json');
+    });
+  });
+
   describe('Unknown routes', () => {
     it('returns 404 JSON for unmatched endpoints', async () => {
       const response = await request(app).get('/unknown-route');

@@ -14,6 +14,7 @@ The **Satellite Telemetry API** serves as the backend for a Satellite Telemetry 
 - **In-Memory Runtime Storage**: Fast in-memory `Map`-backed repository behind a clean interface, keeping data persistent throughout server runtime while remaining straightforward to swap for a persistent database (e.g., SQLite or PostgreSQL).
 - **Modular TypeScript Architecture**: Separated into routes, controllers, services, repositories, validators, and centralized error-handling middleware.
 - **Automated Testing**: Comprehensive unit and HTTP integration tests covering endpoints, filtering, pagination, and edge cases.
+- **OpenAPI 3.0 & Interactive Swagger UI**: Self-hosted OpenAPI `3.0.3` specification (`GET /openapi.json`) and interactive browser explorer (`GET /api-docs`).
 - **Docker Ready**: Multi-stage `Dockerfile` and `docker-compose.yml` for reproducible containerized deployment.
 
 ---
@@ -47,6 +48,9 @@ Each telemetry entry has the following structure:
 ## API Endpoints
 
 Base URL (default): `http://localhost:3000`
+
+- **Interactive Swagger UI**: `http://localhost:3000/api-docs`
+- **OpenAPI 3.0 JSON Spec**: `http://localhost:3000/openapi.json`
 
 ### 1. Health Check
 
