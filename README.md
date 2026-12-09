@@ -2,6 +2,8 @@
 
 A modular TypeScript REST API for managing, filtering, and persisting satellite telemetry data during runtime.
 
+**Live Production API (Swagger UI):** [https://satellite-telemetry-api.vercel.app/](https://satellite-telemetry-api.vercel.app/)
+
 ## Purpose
 
 The **Satellite Telemetry API** serves as the backend for a Satellite Telemetry Dashboard. It enables operators and client applications to ingest, query, filter, paginate, and remove telemetry records reported by orbital satellites—including satellite identifier, timestamp, altitude, velocity, and health status.
@@ -14,7 +16,7 @@ The **Satellite Telemetry API** serves as the backend for a Satellite Telemetry 
 - **In-Memory Runtime Storage**: Fast in-memory `Map`-backed repository behind a clean interface, keeping data persistent throughout server runtime while remaining straightforward to swap for a persistent database (e.g., SQLite or PostgreSQL).
 - **Modular TypeScript Architecture**: Separated into routes, controllers, services, repositories, validators, and centralized error-handling middleware.
 - **Automated Testing**: Comprehensive unit and HTTP integration tests covering endpoints, filtering, pagination, and edge cases.
-- **OpenAPI 3.0 & Interactive Swagger UI**: Self-hosted OpenAPI `3.0.3` specification (`GET /openapi.json`) and interactive browser explorer (`GET /api-docs`).
+- **OpenAPI 3.0 & Interactive Swagger UI**: Self-hosted OpenAPI `3.0.3` specification (`GET /openapi.json`) and interactive browser explorer served at both `GET /` and `GET /api-docs`.
 - **Docker Ready**: Multi-stage `Dockerfile` and `docker-compose.yml` for reproducible containerized deployment.
 
 ---
@@ -47,10 +49,10 @@ Each telemetry entry has the following structure:
 
 ## API Endpoints
 
-Base URL (default): `http://localhost:3000`
-
-- **Interactive Swagger UI**: `http://localhost:3000/api-docs`
-- **OpenAPI 3.0 JSON Spec**: `http://localhost:3000/openapi.json`
+- **Local Base URL**: `http://localhost:3000`
+- **Production Base URL**: `https://satellite-telemetry-api.vercel.app`
+- **Interactive Swagger UI**: `/` or `/api-docs`
+- **OpenAPI 3.0 JSON Spec**: `/openapi.json`
 
 ### 1. Health Check
 
@@ -348,26 +350,27 @@ curl.exe -i -X DELETE http://localhost:3000/telemetry/<ID>
 A ready-to-run Postman v2.1 collection and environment files are included in [`postman/`](./postman):
 
 - [`postman/Satellite-Telemetry-API.postman_collection.json`](./postman/Satellite-Telemetry-API.postman_collection.json) — End-to-end CRUD workflow (auto-captures `{{telemetryId}}` from `POST /telemetry` for `GET /:id` and `DELETE /:id`) plus negative validation contract checks (`400` / `404`).
-- [`postman/Local.postman_environment.json`](./postman/Local.postman_environment.json) — Sets `{{baseUrl}}` to `http://localhost:3000`.
-- [`postman/Production.postman_environment.json`](./postman/Production.postman_environment.json) — Sets `{{baseUrl}}` to your deployed production API URL.
+- [`postman/Local.postman_environment.json`](./postman/Local.postman_environment.json) — Selects `env = local` (`http://localhost:3000`).
+- [`postman/Production.postman_environment.json`](./postman/Production.postman_environment.json) — Selects `env = prod` (`https://satellite-telemetry-api.vercel.app`).
 
 ### Switching Between Local and Production
 
+Both local (`http://localhost:3000`) and production (`https://satellite-telemetry-api.vercel.app`) URLs are locked inside the collection pre-request script so the production URL cannot be accidentally edited:
+
 1. **Via Postman Environment Dropdown (Recommended)**:
-   - In Postman, click **Import** and select all three JSON files in `postman/`.
-   - Use the **Environment** dropdown in the top-right corner of Postman to toggle between **`Satellite Telemetry - Local`** and **`Satellite Telemetry - Production`** (update `baseUrl` in the Production environment to your hosted API URL).
+   - Import all three JSON files in `postman/`.
+   - Switch Postman's top-right **Environment** selector between **`Satellite Telemetry - Local`** and **`Satellite Telemetry - Production`**.
 2. **Via Single Collection Variable (No Environment Import Required)**:
-   - Open the imported **Satellite Telemetry API** collection → **Variables** tab.
-   - Change `activeEnv` between `local` and `prod` (uses `localBaseUrl` vs. `prodBaseUrl` automatically).
+   - Open the **Satellite Telemetry API** collection → **Variables** tab and set `env` to `local` or `prod`.
 
 ### Running via Newman CLI (Optional)
 
 ```bash
-# Run against Local
+# Run against Local (http://localhost:3000)
 npx newman run postman/Satellite-Telemetry-API.postman_collection.json \
   -e postman/Local.postman_environment.json
 
-# Run against Production
+# Run against Production (https://satellite-telemetry-api.vercel.app)
 npx newman run postman/Satellite-Telemetry-API.postman_collection.json \
   -e postman/Production.postman_environment.json
 ```

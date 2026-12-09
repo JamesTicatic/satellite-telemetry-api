@@ -2,7 +2,7 @@
   "info": {
     "_postman_id": "b6f4e4d2-8a7c-4f2d-9c5e-1a2b3c4d5e6f",
     "name": "Satellite Telemetry API",
-    "description": "End-to-end REST API collection for the Space Ground Software Satellite Telemetry service.\n\n### Switching Local vs. Production\n- **Option A (Environment Dropdown — Recommended)**: Import `Local.postman_environment.json` and `Production.postman_environment.json`, then switch between **Satellite Telemetry - Local** and **Satellite Telemetry - Production** in Postman's top-right environment selector.\n- **Option B (Single Collection Variable)**: Open this collection's **Variables** tab and set `activeEnv` to `local` or `prod` (update `prodBaseUrl` to your hosted backend URL).",
+    "description": "End-to-end REST API collection for the Space Ground Software Satellite Telemetry service.\n\n### Switching Local vs. Production\n- **Option A (Environment Dropdown — Recommended)**: Import `Local.postman_environment.json` and `Production.postman_environment.json`, then switch between **Satellite Telemetry - Local** (`http://localhost:3000`) and **Satellite Telemetry - Production** (`https://satellite-telemetry-api.vercel.app`) in Postman's top-right selector.\n- **Option B (Single Collection Variable)**: Open this collection's **Variables** tab and set `env` to `local` or `prod`. The production URL (`https://satellite-telemetry-api.vercel.app`) is locked in the collection pre-request script so it cannot be accidentally modified.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "event": [
@@ -11,35 +11,25 @@
       "script": {
         "type": "text/javascript",
         "exec": [
-          "// If an active Postman Environment defines baseUrl, prefer it.",
-          "// Otherwise resolve baseUrl automatically from collection variable activeEnv ('local' | 'prod').",
-          "if (!pm.environment.has('baseUrl')) {",
-          "  const activeEnv = (pm.collectionVariables.get('activeEnv') || 'local').toLowerCase();",
-          "  const resolvedUrl = activeEnv === 'prod'",
-          "    ? pm.collectionVariables.get('prodBaseUrl')",
-          "    : pm.collectionVariables.get('localBaseUrl');",
-          "  if (resolvedUrl) {",
-          "    pm.collectionVariables.set('baseUrl', resolvedUrl);",
-          "  }",
-          "}"
+          "// Fixed endpoints so the production URL cannot be accidentally altered.",
+          "const PROD_BASE_URL = 'https://satellite-telemetry-api.vercel.app';",
+          "const LOCAL_BASE_URL = 'http://localhost:3000';",
+          "",
+          "const rawEnv = (pm.environment.get('env') || pm.collectionVariables.get('env') || 'local')",
+          "  .toString()",
+          "  .trim()",
+          "  .toLowerCase();",
+          "",
+          "const resolvedUrl = rawEnv === 'prod' ? PROD_BASE_URL : LOCAL_BASE_URL;",
+          "pm.variables.set('baseUrl', resolvedUrl);"
         ]
       }
     }
   ],
   "variable": [
     {
-      "key": "activeEnv",
+      "key": "env",
       "value": "local",
-      "type": "string"
-    },
-    {
-      "key": "localBaseUrl",
-      "value": "http://localhost:3000",
-      "type": "string"
-    },
-    {
-      "key": "prodBaseUrl",
-      "value": "https://your-production-api-url.example.com",
       "type": "string"
     },
     {
