@@ -6,6 +6,7 @@ import {
   InMemoryTelemetryRepository,
   TelemetryRepository,
 } from './repositories/telemetryRepository';
+import { createDocsRouter } from './routes/docsRoutes';
 import { createTelemetryRouter } from './routes/telemetryRoutes';
 import { TelemetryService } from './services/telemetryService';
 
@@ -25,6 +26,8 @@ export function createApp(
   app.get('/health', (_req: Request, res: Response) => {
     res.status(200).json({ status: 'ok' });
   });
+
+  app.use(createDocsRouter());
 
   const telemetryService = new TelemetryService(repository);
   const telemetryController = new TelemetryController(telemetryService);
